@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from ..helpers import InvalidInputError, composite_undo
+from ..helpers import InvalidInputError, composite_undo, library_collection_attr
 from ..server import handler
 
 
@@ -87,26 +87,25 @@ def file_append_data(body: dict[str, Any]) -> dict[str, Any]:
             ctx = bpy.data.libraries.load(filepath, link=False)
         except (ValueError, RuntimeError) as exc:
             raise InvalidInputError(f"cannot load {filepath!r}: {exc}") from exc
+        attr = library_collection_attr(datablock_type)
         with ctx as (data_from, data_to):
-            attr_from = getattr(data_from, datablock_type.lower() + "s", None)
-            attr_to = getattr(data_to, datablock_type.lower() + "s", None)
+            attr_from = getattr(data_from, attr, None)
+            attr_to = getattr(data_to, attr, None)
             if attr_from is None or attr_to is None:
                 raise InvalidInputError(f"unknown datablock type {datablock_type!r}")
             available = list(attr_from)
             wanted = [n for n in names if n in available]
-            setattr(data_to, datablock_type.lower() + "s", wanted)
-            # Copy: on context exit Blender swaps the names in `wanted` for
-            # the loaded datablocks, which breaks the name check and JSON reply.
-            appended = list(wanted)
+            setattr(data_to, attr, wanted)
 
-    # Link appended Objects into the active scene
-    if datablock_type.lower() == "object":
-        for obj in bpy.data.objects:
-            if obj.name in appended and obj not in list(bpy.context.scene.collection.objects):
-                try:
-                    bpy.context.scene.collection.objects.link(obj)
-                except RuntimeError:
-                    pass
+        # On context exit Blender swaps the names in `wanted` for the loaded datablocks.
+        loaded = [d for d in wanted if d is not None]
+        appended = [d.name for d in loaded]
+
+        if datablock_type.lower() == "object":
+            root = bpy.context.scene.collection.objects
+            for obj in loaded:
+                if obj.name not in root:
+                    root.link(obj)
 
     return {
         "ok": True,

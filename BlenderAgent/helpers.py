@@ -310,6 +310,19 @@ def composite_undo(message: str) -> Iterator[None]:
 
 
 # ----------------------------------------------------------------------------
+# Library helpers
+# ----------------------------------------------------------------------------
+
+_IRREGULAR_COLLECTIONS = {"mesh": "meshes", "nodegroup": "node_groups"}
+
+
+def library_collection_attr(datablock_type: str) -> str:
+    """Map a datablock type ('Object', 'Mesh', 'NodeGroup') to its bpy.data attribute."""
+    key = datablock_type.lower()
+    return _IRREGULAR_COLLECTIONS.get(key, key + "s")
+
+
+# ----------------------------------------------------------------------------
 # Selection helpers
 # ----------------------------------------------------------------------------
 

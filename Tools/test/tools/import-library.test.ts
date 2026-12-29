@@ -82,6 +82,25 @@ describe("OBJ + glTF import (and library/* error paths)", () => {
     expect(res.errorCode).toBe("INVALID_INPUT");
   });
 
+  it("links an Object from another .blend and returns its name", async () => {
+    const libPath = join(workDir, "lib.blend");
+    expect((await blenderPost("/file/save_as", { filepath: libPath })).ok).toBe(true);
+    await blenderPost("/file/new", { empty: true });
+    await blenderPost("/object/create", { type: "CUBE", name: "LocalCube" });
+
+    const res = await blenderPost<{ linked: string[] }>("/library/link", {
+      filepath: libPath,
+      datablockType: "Object",
+      names: ["ExpStatic"],
+    });
+    expect(res.ok).toBe(true);
+    expect(res.data?.linked).toEqual(["ExpStatic"]);
+    expect(res.refs?.objectNames).toEqual(["ExpStatic"]);
+
+    await blenderPost("/file/new", { empty: true });
+    await blenderPost("/object/create", { type: "CUBE", name: "ExpStatic", size: 1 });
+  });
+
   it("rejects /library/link with missing file (INVALID_INPUT)", async () => {
     const res = await blenderPost("/library/link", {
       filepath: join(workDir, "nope.blend"),
