@@ -31,6 +31,65 @@ describe("file IO — save / open / append (B9.E)", () => {
     expect(open.ok).toBe(true);
   });
 
+  it("appends an Object, links it into the scene and returns its name", async () => {
+    await blenderPost("/file/new", { empty: true });
+    await blenderPost("/object/create", { type: "CUBE", name: "AppendDonor" });
+    const donorPath = join(workDir, "donor.blend");
+    expect((await blenderPost("/file/save_as", { filepath: donorPath })).ok).toBe(true);
+
+    await blenderPost("/file/new", { empty: true });
+    const res = await blenderPost("/file/append_data", {
+      filepath: donorPath,
+      datablockType: "Object",
+      names: ["AppendDonor"],
+    });
+    expect(res.ok).toBe(true);
+    expect(res.data.appended).toEqual(["AppendDonor"]);
+    expect(res.refs.objectNames).toEqual(["AppendDonor"]);
+
+    const list = await blenderPost("/object/list", { namePattern: "AppendDonor" });
+    expect(list.data.count).toBe(1);
+    expect(list.data.objects[0].collections.length).toBeGreaterThan(0);
+  });
+
+  it("returns the suffixed name when the appended Object collides with an existing one", async () => {
+    await blenderPost("/file/new", { empty: true });
+    await blenderPost("/object/create", { type: "CUBE", name: "Clash" });
+    const donorPath = join(workDir, "clash.blend");
+    expect((await blenderPost("/file/save_as", { filepath: donorPath })).ok).toBe(true);
+
+    await blenderPost("/file/new", { empty: true });
+    await blenderPost("/object/create", { type: "CUBE", name: "Clash" });
+    const res = await blenderPost("/file/append_data", {
+      filepath: donorPath,
+      datablockType: "Object",
+      names: ["Clash"],
+    });
+    expect(res.ok).toBe(true);
+    expect(res.data.appended).toEqual(["Clash.001"]);
+    expect(res.refs.objectNames).toEqual(["Clash.001"]);
+
+    const list = await blenderPost("/object/list", { namePattern: "Clash.001" });
+    expect(list.data.count).toBe(1);
+    expect(list.data.objects[0].collections.length).toBeGreaterThan(0);
+  });
+
+  it.each(["Mesh", "NodeGroup"])("accepts %s as a datablock type", async (datablockType) => {
+    const donorPath = join(workDir, "types.blend");
+    await blenderPost("/file/new", { empty: true });
+    await blenderPost("/object/create", { type: "CUBE", name: "TypeDonor" });
+    expect((await blenderPost("/file/save_as", { filepath: donorPath })).ok).toBe(true);
+    await blenderPost("/file/new", { empty: true });
+
+    const res = await blenderPost("/file/append_data", {
+      filepath: donorPath,
+      datablockType,
+      names: ["NoSuchName"],
+    });
+    expect(res.ok).toBe(true);
+    expect(res.data.appended).toEqual([]);
+  });
+
   it("rejects /file/open on a missing path with INVALID_INPUT", async () => {
     const res = await blenderPost("/file/open", {
       filepath: join(workDir, "does-not-exist.blend"),

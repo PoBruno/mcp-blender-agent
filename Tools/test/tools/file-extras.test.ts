@@ -44,9 +44,7 @@ describe("file save/save_as/open/pack_all/unpack_all/append_data", () => {
     expect(unpack.ok).toBe(true);
   });
 
-  // Blender 5.x headless seems to crash on bpy.data.libraries.load — known issue.
-  // We only validate the input-validation paths until a fix lands.
-  it.skip("appends Object from a sibling blend file (headless-unstable)", async () => {
+  it("appends Object from a sibling blend file", async () => {
     const source = join(workDir, "scene.blend");
     const current = join(workDir, "scratch.blend");
     await blenderPost("/file/save_as", { filepath: current });
@@ -56,7 +54,7 @@ describe("file save/save_as/open/pack_all/unpack_all/append_data", () => {
       names: ["SaveCube"],
     });
     expect(res.ok).toBe(true);
-    expect(res.data?.appended).toContain("SaveCube");
+    expect(res.data?.appended).toEqual(["SaveCube.001"]);
   });
 
   it("rejects append_data with missing filepath/names", async () => {

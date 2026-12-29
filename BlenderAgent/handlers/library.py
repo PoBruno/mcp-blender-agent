@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
-from ..helpers import InvalidInputError, composite_undo
+from ..helpers import InvalidInputError, composite_undo, library_collection_attr
 from ..server import handler
 
 
@@ -27,15 +27,18 @@ def library_link(body: dict[str, Any]) -> dict[str, Any]:
             ctx = bpy.data.libraries.load(filepath, link=True)
         except (ValueError, RuntimeError) as exc:
             raise InvalidInputError(f"cannot load {filepath!r}: {exc}") from exc
+        attr = library_collection_attr(datablock_type)
         with ctx as (data_from, data_to):
-            attr_from = getattr(data_from, datablock_type.lower() + "s", None)
-            attr_to = getattr(data_to, datablock_type.lower() + "s", None)
+            attr_from = getattr(data_from, attr, None)
+            attr_to = getattr(data_to, attr, None)
             if attr_from is None or attr_to is None:
                 raise InvalidInputError(f"unknown datablock type {datablock_type!r}")
             avail = list(attr_from)
             wanted = [n for n in names if n in avail]
-            setattr(data_to, datablock_type.lower() + "s", wanted)
-            linked = wanted
+            setattr(data_to, attr, wanted)
+
+        # On context exit Blender swaps the names in `wanted` for the loaded datablocks.
+        linked = [d.name for d in wanted if d is not None]
 
     return {
         "ok": True,
