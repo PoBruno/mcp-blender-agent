@@ -1,0 +1,19 @@
+schema_version = "1.0.0"
+
+id = "blender_agent"
+version = "0.2.0"
+name = "BlenderAgent"
+tagline = "Lets AI agents work in this Blender through MCP"
+maintainer = "PoBruno"
+type = "add-on"
+website = "https://github.com/PoBruno/mcp-blender-agent"
+tags = ["Development"]
+blender_version_min = "4.5.0"
+license = ["SPDX:MIT"]
+
+[permissions]
+network = "Listen on localhost for the MCP server"
+files = "Open, save, import and export what the agent is asked to"
+
+[build]
+paths_exclude_pattern = ["__pycache__/", "*.pyc", ".*"]

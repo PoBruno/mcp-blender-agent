@@ -1,0 +1,75 @@
+{
+  "name": "@pobruno/blender-agent",
+  "version": "0.2.0",
+  "description": "MCP server that lets AI agents work in Blender through typed tools: modeling, rigging, animation, materials, nodes, rendering, FBX and glTF export.",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "blender",
+    "bpy",
+    "ai-agent",
+    "claude",
+    "copilot",
+    "cursor",
+    "3d",
+    "rigging",
+    "animation",
+    "fbx",
+    "gltf",
+    "ue5"
+  ],
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "blender-agent": "bin/cli.mjs",
+    "blender-agent-mcp": "bin/cli.mjs"
+  },
+  "files": [
+    "dist/",
+    "bin/",
+    "assets/BlenderAgent.zip",
+    "skill/",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "build:addon-zip": "node scripts/build-addon-zip.mjs",
+    "prepack": "npm run build && npm run build:addon-zip",
+    "digest": "tsc && node scripts/digest.mjs",
+    "digest:check": "tsc && node scripts/digest.mjs --check",
+    "test:install": "node scripts/install-test.mjs",
+    "watch": "tsc --watch",
+    "test": "vitest run",
+    "test:unit": "vitest run --dir test/unit",
+    "test:tools": "vitest run --dir test/tools",
+    "test:recipes": "vitest run --dir test/recipes",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true}); require('fs').rmSync('assets',{recursive:true,force:true})\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/node": "^20.12.0",
+    "typescript": "^5.5.0",
+    "vitest": "^1.6.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/PoBruno/mcp-blender-agent#readme",
+  "bugs": {
+    "url": "https://github.com/PoBruno/mcp-blender-agent/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PoBruno/mcp-blender-agent.git",
+    "directory": "Tools"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

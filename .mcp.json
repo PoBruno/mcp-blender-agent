@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "blender-agent": {
+      "command": "node",
+      "args": ["Tools/dist/index.js"]
+    }
+  }
+}

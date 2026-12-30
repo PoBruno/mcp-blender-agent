@@ -1,0 +1,85 @@
+name: ci
+
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, versions and tool list
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Tools
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: Tools/package-lock.json
+      - run: npm ci
+      - run: npm run digest:check
+      - run: npm run build:addon-zip
+
+  blender:
+    name: Blender ${{ matrix.blender }} on ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, blender: 4.5.18 }
+          - { os: ubuntu-latest, blender: 5.2.6 }
+          - { os: ubuntu-latest, blender: 5.3.1 }
+          - { os: windows-latest, blender: 4.5.18 }
+          - { os: windows-latest, blender: 5.3.1 }
+          - { os: macos-latest, blender: 5.3.1 }
+    defaults:
+      run:
+        working-directory: Tools
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: Tools/package-lock.json
+      - name: Libraries Blender expects on Linux
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            libx11-6 libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 \
+            libsm6 libice6 libgl1 libegl1 libgl1-mesa-dri mesa-vulkan-drivers
+      - uses: actions/cache@v4
+        with:
+          path: blender
+          key: blender-${{ runner.os }}-${{ matrix.blender }}
+      - name: Get Blender
+        run: echo "BLENDER_BIN=$(node scripts/get-blender.mjs ${{ matrix.blender }} ../blender)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+        env:
+          # No graphics driver there, and EEVEE needs one. Linux covers those tests.
+          BLENDER_NO_GPU: ${{ runner.os == 'Windows' && '1' || '0' }}
+      - run: npm run build:addon-zip
+      - run: npm run test:install

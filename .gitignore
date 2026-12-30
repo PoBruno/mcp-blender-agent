@@ -1,0 +1,20 @@
+# Private notes, studies and scratch files
+/.local/
+
+# Dependencies and build output
+node_modules/
+/Tools/dist/
+/Tools/assets/
+/Tools/skill/
+/Tools/LICENSE
+/Tools/*.tgz
+__pycache__/
+
+# Machine-specific
+.claude/settings.local.json
+/.vscode/*
+!/.vscode/mcp.json
+.env
+*.log
+.DS_Store
+Thumbs.db

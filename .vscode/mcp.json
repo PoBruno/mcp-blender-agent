@@ -1,0 +1,8 @@
+{
+  "servers": {
+    "blender-agent": {
+      "command": "node",
+      "args": ["${workspaceFolder}/Tools/dist/index.js"]
+    }
+  }
+}
