@@ -26,11 +26,8 @@ export default defineConfig({
     testTimeout: 120_000,
     hookTimeout: 60_000,
     pool: "forks",
-    poolOptions: {
-      forks: {
-        singleFork: true,
-      },
-    },
+    // One file at a time: they share the port.
+    maxWorkers: 1,
     include: ["test/**/*.test.ts"],
   },
 });
